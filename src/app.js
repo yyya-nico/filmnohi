@@ -155,8 +155,7 @@ const shareOnX = byId("share-on-x");
 const systemShare = byId("system-share");
 const systemShareText = byId("system-share-text");
 const pageUrl = new URL(location.pathname, location.origin);
-const shareParams = { text: 'フィルムの日で写真を加工しました。', url: pageUrl.href, hashtags: 'フィルムの日' };
-const shareMessage = `${shareParams.text}\n${shareParams.url} #${shareParams.hashtags} `;
+const shareMessage = `フィルムの日で写真を加工しました。\n${pageUrl.href} #フィルムの日 `;
 const save = byId("save");
 const presetButtons = [...document.querySelectorAll("[data-preset]")];
 
@@ -591,9 +590,7 @@ shareCopyText.addEventListener("click", async () => {
 });
 
 const xPostUrl = new URL("https://x.com/intent/tweet");
-xPostUrl.searchParams.set("text", shareParams.text);
-xPostUrl.searchParams.set("url", shareParams.url);
-xPostUrl.searchParams.set("hashtags", shareParams.hashtags);
+xPostUrl.searchParams.set("text", shareMessage);
 shareOnX.href = xPostUrl.href;
 
 const isMobileDevice = navigator.userAgentData?.mobile === true
