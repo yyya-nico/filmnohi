@@ -155,7 +155,7 @@ const shareOnX = byId("share-on-x");
 const systemShare = byId("system-share");
 const systemShareText = byId("system-share-text");
 const pageUrl = new URL(location.pathname, location.origin);
-const shareMessage = `フィルムの日で写真を加工しました。\n${pageUrl.href}\n#フィルムの日`;
+const shareMessage = `フィルムの日で写真を加工しました。\n${pageUrl.href} #フィルムの日 `;
 const save = byId("save");
 const presetButtons = [...document.querySelectorAll("[data-preset]")];
 
