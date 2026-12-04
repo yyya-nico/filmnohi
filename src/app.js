@@ -147,9 +147,13 @@ const calendar = byId("calendar-date");
 const share = byId("share");
 const copyImage = byId("copy-image");
 const shareDialog = byId("share-dialog");
+const desktopShare = byId("desktop-share");
+const copyImageForX = byId("copy-image-for-x");
+const shareCopyText = byId("share-copy-text");
+const shareCopyImage = byId("share-copy-image");
 const shareOnX = byId("share-on-x");
-const openX = byId("open-x");
 const systemShare = byId("system-share");
+const systemShareText = byId("system-share-text");
 const pageUrl = new URL(location.pathname, location.origin);
 const shareMessage = `フィルムの日で写真を加工しました。\n${pageUrl.href}\n#フィルムの日`;
 const save = byId("save");
@@ -447,7 +451,6 @@ async function loadPhoto(url, name, { sample = false, file, cleanup = () => {} }
     editedButton.disabled = false;
     setNotice("source-status", "");
     setNotice("save-status", "");
-    if (shareDialog.open) updateSystemShare();
     updateEdit();
   } catch {
     if (request === requestId) {
@@ -560,80 +563,79 @@ async function copyEditedPhoto() {
   }
 }
 
-copyImage.addEventListener("click", async () => {
-  if (!image || copyImage.disabled) return;
-  copyImage.disabled = true;
-  setNotice("copy-status", "画像を準備しています…");
+async function copyPhoto(button, statusId) {
+  if (!image || button.disabled) return;
+  button.disabled = true;
+  setNotice(statusId, "画像を準備しています…");
   try {
     await copyEditedPhoto();
-    setNotice("copy-status", "画像をコピーしました。");
+    setNotice(statusId, "画像をコピーしました。");
   } catch {
-    setNotice("copy-status", "画像をコピーできませんでした。JPEGを保存で対応してください。");
+    setNotice(statusId, "画像をコピーできませんでした。「JPEGを保存」で画像を保存できます。");
   } finally {
-    copyImage.disabled = false;
+    button.disabled = false;
   }
-});
-
-byId("share-message").value = shareMessage;
-
-function xPostUrl(text) {
-  const url = new URL("https://x.com/intent/tweet");
-  url.searchParams.set("text", text);
-  return url.href;
 }
 
-shareOnX.addEventListener("click", async () => {
-  if (shareOnX.disabled) return;
-  openX.hidden = true;
-  if (!image) {
-    openX.href = xPostUrl(shareMessage);
-    openX.hidden = false;
-    setNotice("share-status", "画像の準備中です。文章だけなら下のリンクから共有できます。");
-    return;
-  }
-  shareOnX.disabled = true;
-  setNotice("share-status", "画像をコピーしています…");
+copyImage.addEventListener("click", () => copyPhoto(copyImage, "copy-status"));
+copyImageForX.addEventListener("click", () => copyPhoto(copyImageForX, "share-status"));
+shareCopyImage.addEventListener("click", () => copyPhoto(shareCopyImage, "share-status"));
+shareCopyText.addEventListener("click", async () => {
   try {
-    await copyEditedPhoto();
+    await navigator.clipboard.writeText(shareMessage);
+    setNotice("share-status", "テキストをコピーしました。");
   } catch {
-    openX.href = xPostUrl(shareMessage);
-    openX.hidden = false;
-    setNotice("share-status", "画像をコピーできませんでした。下のリンクで投稿画面を開き、画像は保存してから添付できます。");
-    return;
-  } finally {
-    shareOnX.disabled = false;
-  }
-
-  if (!shareDialog.open) return;
-  const pasteNote = "（投稿欄に画像を貼り付けたら、この案内を削除してください）";
-  openX.href = xPostUrl(`${shareMessage}\n\n${pasteNote}`);
-  openX.hidden = false;
-  setNotice("share-status", "画像をコピーしました。投稿欄に貼り付けてください。");
-
-  // Keep the editor focused until the clipboard write has completed.
-  const postTab = window.open("about:blank", "_blank");
-  if (postTab) {
-    postTab.opener = null;
-    postTab.location.replace(openX.href);
+    setNotice("share-status", "テキストをコピーできませんでした。");
   }
 });
 
-function updateSystemShare() {
-  const supportsFiles = image && typeof navigator.share === "function" && navigator.canShare?.({
-    files: [new File([], "film.jpg", { type: "image/jpeg" })]
-  });
-  systemShare.hidden = !supportsFiles;
+const xPostUrl = new URL("https://x.com/intent/tweet");
+xPostUrl.searchParams.set("text", shareMessage);
+shareOnX.href = xPostUrl.href;
+
+const isMobileDevice = navigator.userAgentData?.mobile === true
+  || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+  // iPadOS can use a desktop Mac user agent.
+  || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+desktopShare.hidden = isMobileDevice;
+shareCopyText.hidden = isMobileDevice;
+shareCopyImage.hidden = isMobileDevice;
+systemShareText.hidden = !isMobileDevice;
+const supportsSystemShare = typeof navigator.share === "function";
+const textShareData = { text: shareMessage };
+const supportsTextShare = supportsSystemShare && (navigator.canShare?.(textShareData) ?? true);
+const supportsFileShare = supportsSystemShare && navigator.canShare?.({
+  files: [new File([], "film.jpg", { type: "image/jpeg" })]
+});
+systemShare.disabled = !supportsFileShare;
+systemShareText.disabled = !supportsTextShare;
+if (isMobileDevice) {
+  systemShare.textContent = "共有";
+  byId("share-actions").prepend(systemShare);
 }
 
 share.addEventListener("click", () => {
-  updateSystemShare();
-  openX.hidden = true;
-  setNotice("share-status", "");
+  const canShare = supportsFileShare || (isMobileDevice && supportsTextShare);
+  setNotice("share-status", canShare ? "" : "このブラウザーでは端末の共有メニューを利用できません。");
   shareDialog.showModal();
 });
 
+systemShareText.addEventListener("click", async () => {
+  systemShareText.disabled = true;
+  setNotice("share-status", "");
+  try {
+    await navigator.share(textShareData);
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      setNotice("share-status", "テキストを共有できませんでした。");
+    }
+  } finally {
+    systemShareText.disabled = false;
+  }
+});
+
 systemShare.addEventListener("click", async () => {
-  if (!image || systemShare.hidden || systemShare.disabled) return;
+  if (!image || systemShare.disabled) return;
   systemShare.disabled = true;
   setNotice("share-status", "画像を準備しています…");
   try {
@@ -641,14 +643,14 @@ systemShare.addEventListener("click", async () => {
     const blob = await encodePhoto("image/jpeg", 0.93);
     const shareData = { text: shareMessage, files: [new File([blob], name, { type: blob.type })] };
     if (!navigator.canShare(shareData)) {
-      setNotice("share-status", "画像と文章を一緒に共有できません。画像をコピーするか、JPEGを保存して添付してください。");
+      setNotice("share-status", "画像と文章を一緒に共有できません。「JPEGを保存」で画像を保存できます。");
       return;
     }
     setNotice("share-status", "");
     await navigator.share(shareData);
   } catch (error) {
     if (error.name !== "AbortError") {
-      setNotice("share-status", "共有メニューを開けませんでした。上の欄から文章をコピーできます。");
+      setNotice("share-status", "共有メニューを開けませんでした。「JPEGを保存」で画像を保存できます。");
     }
   } finally {
     systemShare.disabled = false;

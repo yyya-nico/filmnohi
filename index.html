@@ -111,15 +111,21 @@
       <h2 id="share-title">共有する</h2>
       <form method="dialog"><button type="submit" class="text-action" autofocus>閉じる</button></form>
     </div>
-    <label for="share-message">共有される文章</label>
-    <textarea id="share-message" rows="4" readonly></textarea>
-    <p id="share-hint" class="notice">「Xに共有」を押すと画像をコピーします。Xの投稿欄に貼り付けてから、本文の貼り付け案内を削除してください。</p>
-    <div class="share-options">
-      <button type="button" id="share-on-x" class="share share-link" aria-describedby="share-hint">Xに共有</button>
-      <button type="button" id="system-share" class="text-action" hidden>その他に共有</button>
+    <div id="share-actions" class="share-actions">
+      <div id="desktop-share">
+        <div class="share-options">
+          <button type="button" id="copy-image-for-x" class="share" aria-describedby="share-hint">画像をコピー</button>
+          <span>して</span>
+          <a id="share-on-x" class="share" target="_blank" rel="noopener noreferrer" aria-describedby="share-hint">Xに共有</a>
+        </div>
+        <p id="share-hint" class="notice">投稿欄に画像を貼り付けてください。</p>
+      </div>
+      <button type="button" id="share-copy-text" class="share">テキストをコピー</button>
+      <button type="button" id="share-copy-image" class="share">画像をコピー</button>
+      <button type="button" id="system-share" class="share">その他に共有</button>
+      <button type="button" id="system-share-text" class="share" hidden>テキストを共有</button>
     </div>
     <p id="share-status" class="notice" role="status" hidden></p>
-    <a id="open-x" class="text-action" target="_blank" rel="noopener noreferrer" hidden>Xの投稿画面を開く</a>
   </dialog>
 </body>
 </html>

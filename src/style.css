@@ -121,12 +121,11 @@ fieldset input { width: 100%; min-width: 0; min-height: 2.3rem; padding: .35rem 
 .reset { font-size: .8125rem; }
 .share-dialog { width: min(28rem, calc(100% - 2rem)); padding: 1.2rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--panel); color: var(--ink); }
 .share-dialog::backdrop { background: rgb(0 0 0 / 35%); }
-.share-dialog label { display: block; margin-block: .75rem .3rem; }
-.share-dialog textarea { display: block; width: 100%; padding: .5rem .6rem; resize: vertical; border: 1px solid var(--line); border-radius: .3rem; background: var(--paper); color: inherit; font: inherit; }
-.share-options { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .75rem; margin-top: .85rem; }
-.share-options .text-action { font-size: .875rem; }
-.share-link { width: auto; color: inherit; text-decoration: none; }
-.notice { margin-top: .35rem; overflow-wrap: anywhere; }
+.share-actions { display: grid; gap: .45rem; margin-top: .85rem; }
+.share-options { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .45rem .75rem; }
+.share-options .share { width: auto; }
+.share-options a { color: inherit; text-decoration: none; }
+.notice { margin-top: .35rem; overflow-wrap: anywhere; text-align: center; }
 footer { border-top: 1px solid var(--line); margin-top: 2rem; padding-block: 1rem 1.5rem; }
 
 @media (max-width: 53rem) {
