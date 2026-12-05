@@ -591,26 +591,26 @@ const isMobileDevice = navigator.userAgentData?.mobile === true
   || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
   // iPadOS can use a desktop Mac user agent.
   || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-desktopShare.hidden = isMobileDevice;
-shareCopyText.hidden = isMobileDevice;
-shareCopyImage.hidden = isMobileDevice;
-systemShareText.hidden = !isMobileDevice;
 const supportsSystemShare = typeof navigator.share === "function";
 const textShareData = { text: shareMessage };
 const supportsTextShare = supportsSystemShare && (navigator.canShare?.(textShareData) ?? true);
 const supportsFileShare = supportsSystemShare && navigator.canShare?.({
   files: [new File([], "film.jpg", { type: "image/jpeg" })]
-});
+}) === true;
+const useMobileShare = isMobileDevice && supportsFileShare;
+desktopShare.hidden = useMobileShare;
+shareCopyText.hidden = useMobileShare;
+shareCopyImage.hidden = useMobileShare;
+systemShareText.hidden = !useMobileShare;
 systemShare.disabled = !supportsFileShare;
 systemShareText.disabled = !supportsTextShare;
-if (isMobileDevice) {
+if (useMobileShare) {
   systemShare.textContent = "共有";
   byId("share-actions").prepend(systemShare);
 }
 
 share.addEventListener("click", () => {
-  const canShare = supportsFileShare || (isMobileDevice && supportsTextShare);
-  setNotice("share-status", canShare ? "" : "このブラウザーでは端末の共有メニューを利用できません。");
+  setNotice("share-status", supportsFileShare ? "" : "このブラウザーでは端末の共有メニューを利用できません。");
   shareDialog.showModal();
 });
 
