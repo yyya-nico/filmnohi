@@ -519,13 +519,10 @@ calendar.addEventListener("change", () => {
 });
 
 byId("reset").addEventListener("click", () => {
-  stampRevision++;
   currentPreset = defaultPreset;
   strength.value = strength.defaultValue;
   blur.value = blur.defaultValue;
   stampEnabled.checked = stampEnabled.defaultChecked;
-  calendar.value = calendar.defaultValue;
-  stampText.value = stampText.defaultValue;
   setNotice("save-status", "");
   updateEdit();
 });
