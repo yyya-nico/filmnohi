@@ -1,4 +1,5 @@
 import samplePhoto from "./sample.jpg";
+import { blurPhotoPixels } from "./blur.js";
 import { readCaptureDate } from "./capture-date.js";
 
 const glyphs = {
@@ -243,14 +244,10 @@ function drawPhoto(context, crop, width, height, radius) {
     return;
   }
 
-  const reduced = document.createElement("canvas");
-  const reduction = Math.max(1, radius * 1.5);
-  reduced.width = Math.max(1, Math.round(width / reduction));
-  reduced.height = Math.max(1, Math.round(height / reduction));
-  const reducedContext = reduced.getContext("2d");
-  reducedContext.imageSmoothingQuality = "high";
-  reducedContext.drawImage(image, ...crop, 0, 0, reduced.width, reduced.height);
-  context.drawImage(reduced, 0, 0, width, height);
+  context.drawImage(image, ...crop, 0, 0, width, height);
+  const pixels = context.getImageData(0, 0, width, height);
+  blurPhotoPixels(pixels, radius);
+  context.putImageData(pixels, 0, 0);
 }
 
 function stampValue() {
