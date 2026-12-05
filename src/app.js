@@ -149,9 +149,10 @@ const share = byId("share");
 const copyImage = byId("copy-image");
 const shareDialog = byId("share-dialog");
 const desktopShare = byId("desktop-share");
-const copyImageForX = byId("copy-image-for-x");
+const imageForX = byId("image-for-x");
+const shareHint = byId("share-hint");
 const shareCopyText = byId("share-copy-text");
-const shareCopyImage = byId("share-copy-image");
+const shareImage = byId("share-image");
 const shareOnX = byId("share-on-x");
 const systemShare = byId("system-share");
 const systemShareText = byId("system-share-text");
@@ -545,9 +546,6 @@ function photoExportName() {
 }
 
 async function copyEditedPhoto() {
-  if (typeof ClipboardItem !== "function" || typeof navigator.clipboard?.write !== "function") {
-    throw new Error("Image clipboard unavailable");
-  }
   const png = encodePhoto("image/png");
   try {
     await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
@@ -557,23 +555,41 @@ async function copyEditedPhoto() {
   }
 }
 
+let canCopyImage = typeof navigator.clipboard?.write === "function"
+  && typeof ClipboardItem === "function"
+  && (ClipboardItem.supports?.("image/png") ?? true);
+
+function updateImageActions() {
+  copyImage.hidden = !canCopyImage;
+  const label = canCopyImage ? "画像をコピー" : "画像を保存";
+  imageForX.textContent = shareImage.textContent = label;
+  shareHint.textContent = canCopyImage
+    ? "投稿欄に画像を貼り付けてください。"
+    : "保存した画像を投稿欄に添付してください。";
+}
+
 async function copyPhoto(button, statusId) {
-  if (!image || button.disabled) return;
+  if (!image || button.disabled || !canCopyImage) return;
   button.disabled = true;
   setNotice(statusId, "画像を準備しています…");
   try {
     await copyEditedPhoto();
     setNotice(statusId, "画像をコピーしました。");
   } catch {
-    setNotice(statusId, "画像をコピーできませんでした。「JPEGを保存」で画像を保存できます。");
+    canCopyImage = false;
+    updateImageActions();
+    setNotice(statusId, "画像をコピーできませんでした。「画像を保存」をお試しください。");
   } finally {
     button.disabled = false;
   }
 }
 
 copyImage.addEventListener("click", () => copyPhoto(copyImage, "copy-status"));
-copyImageForX.addEventListener("click", () => copyPhoto(copyImageForX, "share-status"));
-shareCopyImage.addEventListener("click", () => copyPhoto(shareCopyImage, "share-status"));
+for (const button of [imageForX, shareImage]) {
+  button.addEventListener("click", () => canCopyImage
+    ? copyPhoto(button, "share-status")
+    : savePhoto(button, "share-status"));
+}
 shareCopyText.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(shareMessage);
@@ -600,7 +616,8 @@ const supportsFileShare = supportsSystemShare && navigator.canShare?.({
 const useMobileShare = isMobileDevice && supportsFileShare;
 desktopShare.hidden = useMobileShare;
 shareCopyText.hidden = useMobileShare;
-shareCopyImage.hidden = useMobileShare;
+shareImage.hidden = useMobileShare;
+updateImageActions();
 systemShareText.hidden = !useMobileShare;
 systemShare.disabled = !supportsFileShare;
 systemShareText.disabled = !supportsTextShare;
@@ -637,24 +654,24 @@ systemShare.addEventListener("click", async () => {
     const blob = await encodePhoto("image/jpeg", 0.93);
     const shareData = { text: shareMessage, files: [new File([blob], name, { type: blob.type })] };
     if (!navigator.canShare(shareData)) {
-      setNotice("share-status", "画像と文章を一緒に共有できません。「JPEGを保存」で画像を保存できます。");
+      setNotice("share-status", "画像と文章を一緒に共有できません。「画像を保存」で画像を保存できます。");
       return;
     }
     setNotice("share-status", "");
     await navigator.share(shareData);
   } catch (error) {
     if (error.name !== "AbortError") {
-      setNotice("share-status", "共有メニューを開けませんでした。「JPEGを保存」で画像を保存できます。");
+      setNotice("share-status", "共有メニューを開けませんでした。「画像を保存」で画像を保存できます。");
     }
   } finally {
     systemShare.disabled = false;
   }
 });
 
-save.addEventListener("click", async () => {
-  if (!image) return;
-  save.disabled = true;
-  setNotice("save-status", "JPEGを保存しています…");
+async function savePhoto(button, statusId) {
+  if (!image || button.disabled) return;
+  button.disabled = true;
+  setNotice(statusId, "画像を保存しています…");
   const name = photoExportName();
   try {
     const blob = await encodePhoto("image/jpeg", 0.93);
@@ -666,13 +683,15 @@ save.addEventListener("click", async () => {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    setNotice("save-status", "JPEGを保存しました。");
+    setNotice(statusId, "画像を保存しました。");
   } catch {
-    setNotice("save-status", "JPEGを保存できませんでした。もう一度お試しください。");
+    setNotice(statusId, "画像を保存できませんでした。もう一度お試しください。");
   } finally {
-    save.disabled = false;
+    button.disabled = false;
   }
-});
+}
+
+save.addEventListener("click", () => savePhoto(save, "save-status"));
 
 refreshControls();
 loadPhoto(samplePhoto, "サンプル写真", { sample: true });
