@@ -465,6 +465,31 @@ function openFile(file) {
   loadPhoto(url, file.name, { file, cleanup: () => URL.revokeObjectURL(url) });
 }
 
+const browserNotice = byId("browser-notice");
+const browserNoticeStorageKey = "film-no-hi:browser-notice-dismissed";
+let browserNoticeDismissed = false;
+try {
+  browserNoticeDismissed = localStorage.getItem(browserNoticeStorageKey) === "true";
+} catch {
+  // Show the notice when browser storage is unavailable.
+}
+
+if (!browserNoticeDismissed) {
+  browserNotice.hidden = false;
+  upload.setAttribute("aria-describedby", "browser-note");
+}
+
+byId("dismiss-browser-notice").addEventListener("click", () => {
+  browserNotice.hidden = true;
+  upload.removeAttribute("aria-describedby");
+  upload.focus();
+  try {
+    localStorage.setItem(browserNoticeStorageKey, "true");
+  } catch {
+    // The notice stays hidden on this page even if storage is unavailable.
+  }
+});
+
 upload.addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", () => {
   openFile(fileInput.files[0]);

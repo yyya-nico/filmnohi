@@ -43,6 +43,10 @@
       <section class="controls" aria-label="写真の現像設定">
         <div class="control-block source">
           <h2>画像を読み込む</h2>
+          <div id="browser-notice" hidden>
+            <p id="browser-note" class="notice">XやInstagram、LINEなどのアプリ内ブラウザーでは、画像を保存できないことがあります。<br>写真を選ぶ前に、アプリのメニューからSafariやChromeなどで開いてください。</p>
+            <button type="button" id="dismiss-browser-notice">わかった</button>
+          </div>
           <input id="file" type="file" accept="image/*" hidden>
           <button type="button" class="upload" id="upload">
             <span class="upload-icon" aria-hidden="true">＋</span>
